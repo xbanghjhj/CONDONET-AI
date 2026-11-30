@@ -10,15 +10,20 @@ toolbarMode = "minimal"
 
 [theme]
 base = "light"
-primaryColor = "#134C87"
-backgroundColor = "#FFFFFF"
-secondaryBackgroundColor = "#F4F7FA"
-textColor = "#13273B"
-borderColor = "#CAD6E2"
+primaryColor = "#164E79"
+backgroundColor = "#EFF7FF"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#12304A"
+borderColor = "#B7CFE1"
+linkColor = "#164E79"
+font = "sans-serif"
 showWidgetBorder = true
 showSidebarBorder = true
 paddingTop = "1rem"
 baseRadius = "8px"
-font = "sans-serif"
 codeFont = "monospace"
 headingFontSizes = ["2rem", "1.5rem", "1.2rem"]
+
+[theme.sidebar]
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#EFF7FF"

@@ -1,0 +1,34 @@
+{
+  "site_id": "site-demo",
+  "revision": "baseline-2",
+  "assets": [
+    {"id": "building-a", "kind": "building", "label": "Tòa A"},
+    {"id": "floor-a1", "kind": "floor", "label": "Tầng 1", "parent_id": "building-a"},
+    {"id": "cabinet-a1", "kind": "cabinet", "label": "Tủ mẫu tầng 1", "parent_id": "floor-a1"},
+    {"id": "switch-a", "kind": "switch", "label": "sw", "parent_id": "cabinet-a1"},
+    {"id": "access-a101", "kind": "port", "label": "sw:eth3", "parent_id": "switch-a"},
+    {"id": "patch-a1", "kind": "patch_panel", "label": "Patch panel mẫu", "parent_id": "cabinet-a1"},
+    {"id": "a101", "kind": "apartment", "label": "Căn 101 · Tầng 1 · Tòa A", "parent_id": "floor-a1"},
+    {"id": "resident-adapter", "kind": "port", "label": "resident:eth1", "parent_id": "a101"},
+    {"id": "outlet-a101", "kind": "outlet", "label": "Ổ mạng mẫu căn 101", "parent_id": "a101"},
+    {"id": "gateway-a", "kind": "service", "label": "gw", "parent_id": "building-a"},
+    {"id": "isp-a", "kind": "isp_handoff", "label": "WAN mô phỏng", "parent_id": "building-a"}
+  ],
+  "apartment_paths": [
+    {"apartment_id": "a101", "via": ["resident-adapter", "outlet-a101", "patch-a1", "access-a101", "switch-a", "cabinet-a1", "gateway-a", "isp-a"]}
+  ],
+  "sources": [
+    {"id": "lab", "kind": "containerlab"}
+  ],
+  "points": [
+    {"id": "collector", "asset_id": "building-a", "source_id": "lab", "signal": "heartbeat"},
+    {"id": "resident-link", "asset_id": "resident-adapter", "source_id": "lab", "signal": "carrier", "runner_probe_id": "resident-interface", "control_ids": ["guest-gateway"]},
+    {"id": "resident-admin", "asset_id": "resident-adapter", "source_id": "lab", "signal": "port_admin", "runner_probe_id": "resident-interface"},
+    {"id": "gateway-a101", "asset_id": "a101", "source_id": "lab", "signal": "gateway", "runner_probe_id": "resident-gateway-icmp"},
+    {"id": "guest-gateway", "asset_id": "building-a", "source_id": "lab", "signal": "gateway", "runner_probe_id": "guest-gateway-icmp"},
+    {"id": "route-a101", "asset_id": "a101", "source_id": "lab", "signal": "route", "runner_probe_id": "resident-portal-route", "control_ids": ["resident-link", "gateway-a101"]},
+    {"id": "dns-a101", "asset_id": "a101", "source_id": "lab", "signal": "dns", "runner_probe_id": "resident-dns-udp", "control_ids": ["resident-link", "gateway-a101", "route-a101"]},
+    {"id": "web-a101", "asset_id": "a101", "source_id": "lab", "signal": "web", "runner_probe_id": "resident-portal-http", "control_ids": ["resident-link", "gateway-a101", "route-a101"]},
+    {"id": "wan-a101", "asset_id": "isp-a", "source_id": "lab", "signal": "wan", "runner_probe_id": "resident-wan-http", "control_ids": ["resident-link", "gateway-a101", "route-a101"]}
+  ]
+}

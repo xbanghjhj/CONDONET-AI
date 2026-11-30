@@ -27,8 +27,35 @@ from scripts.evidence_store import ACTION_AUDIT, EvidenceStore, write_json
 from scripts.verify import LabVerifier
 
 ROOT = Path(__file__).resolve().parents[1]
-CSV_PATH = ROOT / "results/runs.csv"
-CSV_FIELDS = CSV_PATH.open(encoding="utf-8").readline().strip().split(",")
+CSV_FIELDS = (
+    "test_id",
+    "run_id",
+    "slot_id",
+    "started_at",
+    "injected_at",
+    "detected_at",
+    "diagnosed_at",
+    "proposed_at",
+    "approved_at",
+    "applied_at",
+    "verified_at",
+    "ground_truth",
+    "predicted_class",
+    "action_id",
+    "incident_id",
+    "before_checks",
+    "after_checks",
+    "verdict",
+    "reason",
+    "evidence",
+    "detection_seconds",
+    "diagnosis_seconds",
+    "approval_wait_seconds",
+    "verification_seconds",
+    "end_to_end_seconds",
+    "ttl_seconds",
+    "audit_complete",
+)
 TERMINAL = {"verified", "failed", "rolled_back", "escalated", "rejected", "expired"}
 TIMINGS = {"detection": ("injected", "detected"), "diagnosis": ("detected", "diagnosed"),
            "approval_wait": ("proposed", "approved"), "verification": ("applied", "verified"),

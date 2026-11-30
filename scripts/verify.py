@@ -87,10 +87,15 @@ class LabVerifier:
             "wan": {"lo", "eth1"},
         })
 
+        peers = [("sw", "eth1", "gw", "eth1"), ("gw", "eth2", "wan", "eth1")]
+        peers.extend(("sw", host.port, host.name, "eth1") for host in HOSTS)
+        self.check_topology(interfaces, peers)
+
+    def check_topology(self, interfaces, peers):
         running = self.command("docker", "ps", "--filter", f"label=containerlab={self.lab}",
                                "--format", "{{.Names}}")
         require(set(running.splitlines()) == {self.node_name(node) for node in interfaces},
-                "Expected exactly eight running nodes with the lab label")
+                f"Expected exactly {len(interfaces)} running nodes with the lab label")
         inventory = {}
         for node, expected in interfaces.items():
             mode = self.command("docker", "inspect", "--format", "{{.HostConfig.NetworkMode}}",
@@ -106,8 +111,6 @@ class LabVerifier:
             require(not any(link.get("addr_info") for link in ipv6_links),
                     f"{node}: unexpected IPv6 addresses")
 
-        peers = [("sw", "eth1", "gw", "eth1"), ("gw", "eth2", "wan", "eth1")]
-        peers.extend(("sw", host.port, host.name, "eth1") for host in HOSTS)
         for left, left_port, right, right_port in peers:
             first = inventory[left][left_port]
             second = inventory[right][right_port]
@@ -116,18 +119,22 @@ class LabVerifier:
                     f"Unexpected peers for {left}:{left_port} and {right}:{right_port}")
 
     def vlan(self):
-        bridge = self.node_json("sw", "ip", "-j", "-d", "link", "show", "dev", "br0")[0]
-        info = bridge["linkinfo"]["info_data"]
-        require(info["vlan_filtering"] == 1, "br0: filtering disabled")
-        require(info["vlan_default_pvid"] == 0, "br0: default VLAN is enabled")
-        rows = self.node_json("sw", "bridge", "-j", "vlan", "show")
-        vlans = {row["ifname"]: {entry["vlan"]: set(entry.get("flags", [])) for entry in row["vlans"]}
-                 for row in rows}
-        require(all(1 not in entries for entries in vlans.values()), "Unexpected membership in VLAN 1")
+        vlans = self.bridge_vlans("sw")
         for host in HOSTS:
             require(vlans[host.port] == {host.vlan: {"PVID", "Egress Untagged"}},
                     f"{host.port}: expected one untagged access VLAN {host.vlan}")
         require(vlans["eth1"] == {host.vlan: set() for host in HOSTS}, "eth1: wrong tagged VLANs")
+
+    def bridge_vlans(self, switch):
+        bridge = self.node_json(switch, "ip", "-j", "-d", "link", "show", "dev", "br0")[0]
+        info = bridge["linkinfo"]["info_data"]
+        require(info["vlan_filtering"] == 1, "br0: filtering disabled")
+        require(info["vlan_default_pvid"] == 0, "br0: default VLAN is enabled")
+        rows = self.node_json(switch, "bridge", "-j", "vlan", "show")
+        vlans = {row["ifname"]: {entry["vlan"]: set(entry.get("flags", [])) for entry in row["vlans"]}
+                 for row in rows}
+        require(all(1 not in entries for entries in vlans.values()), "Unexpected membership in VLAN 1")
+        return vlans
 
     def ipv4(self, node, interface):
         links = self.node_json(node, "ip", "-j", "-4", "addr", "show", "dev", interface)

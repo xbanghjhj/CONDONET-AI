@@ -2,15 +2,26 @@
 # Python
 __pycache__/
 *.py[cod]
+.pytest_cache/
 .venv/
 venv/
 
+# Local editor and assistant settings
+/.agents/
+/.codex/
+/.vscode/
+/AGENTS.md
+
 # Credentials
+/.aws/
 .env
 .env.*
 !.env.example
 *.pem
 *.key
+*.p12
+*.pfx
+.streamlit/secrets.toml
 
 # Local backups
 *.bak
@@ -33,14 +44,14 @@ models/
 *.qcow2
 *.iso
 
-# Local evidence, state and media
-/evidence/day09/
-/evidence/day10/
-/evidence/environment/
-/evidence/network-validation/
-/evidence/evaluation/
-/evidence/reproducibility/
-/evidence/demo/
-/evidence/migration-manifest.json
-/evidence/.condonet-day*.lock
+# Generated evidence, reports and demo recordings
+/evidence/
+/results/
 /video/
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.pcap
+*.pcapng
+*.log

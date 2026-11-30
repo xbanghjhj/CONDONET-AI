@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def verify_manifest():
-    manifest = json.loads((ROOT / "results/manifest.json").read_text(encoding="utf-8"))
+    manifest = json.loads((ROOT / "configs/evaluation-manifest.json").read_text(encoding="utf-8"))
     require(f"Python {sys.version.split()[0]}" == manifest["python"], "Python differs from evaluation manifest")
     for name, expected in manifest["files"].items():
         require(sha256((ROOT / name).read_bytes()).hexdigest() == expected, f"Configuration hash differs: {name}")

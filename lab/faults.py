@@ -6,6 +6,7 @@ from time import sleep
 from uuid import uuid4
 
 from app.incident_store import Evidence
+from lab.expanded import is_floor_pilot
 from lab.policy import require
 from lab.topology import HOST_BY_NAME
 from runner.plans import DNS_FIXTURE
@@ -14,8 +15,8 @@ from runner.read_tools import ReadOnlyRunner
 
 class LabFaults:
     def __init__(self, verifier, eve):
-        require(re.fullmatch(r"condonet-day(?:09|10)(?:-[a-z0-9-]+)?", verifier.lab),
-                "Use a dedicated CondoNet Day 9 or Day 10 lab")
+        require(re.fullmatch(r"condonet-day(?:09|10)(?:-[a-z0-9-]+)?", verifier.lab) or is_floor_pilot(verifier.lab),
+                "Use a dedicated CondoNet evaluation or floor pilot lab")
         self.lab = verifier
         self.probes = ReadOnlyRunner(verifier.lab)
         self.eve = eve
@@ -65,6 +66,21 @@ class LabFaults:
 
     def qdiscs(self):
         return self.lab.node_json("resident", "tc", "-j", "qdisc", "show", "dev", "eth1")
+
+    @contextmanager
+    def link_down(self, node, interface, mark=lambda: None, *, gateway=None):
+        link, = self.lab.node_json(node, "ip", "-j", "link", "show", "dev", interface)
+        require({"UP", "LOWER_UP"} <= set(link["flags"]), "Fixture requires a healthy link")
+        if gateway is not None:
+            self.lab.default_route(node, gateway, interface)
+        try:
+            started = mark()
+            self.lab.node(node, "ip", "link", "set", "dev", interface, "down")
+            yield started
+        finally:
+            self.lab.node(node, "ip", "link", "set", "dev", interface, "up")
+            if gateway is not None:
+                self.lab.node(node, "ip", "route", "replace", "default", "via", gateway, "dev", interface)
 
     def restore_qdisc(self):
         if any(row["kind"] == "netem" and row["handle"] == "909:" for row in self.qdiscs()):

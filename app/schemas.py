@@ -25,8 +25,8 @@ Digest = Annotated[str, Field(pattern=r"^[a-f0-9]{64}$")]
 
 
 @cache
-def known_probes():
-    return policy_probes()
+def known_probes(pilot: bool = False):
+    return policy_probes(pilot)
 
 
 class Contract(BaseModel):

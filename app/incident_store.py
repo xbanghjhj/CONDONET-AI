@@ -68,6 +68,13 @@ class IncidentStore:
         row = self.connection.execute("SELECT record FROM evidence WHERE id = ?", (evidence_id,)).fetchone()
         return Evidence(**json.loads(row[0])) if row else None
 
+    def latest_probe(self, probe_id: str) -> Evidence | None:
+        row = self.connection.execute("""SELECT record FROM evidence
+            WHERE json_extract(record, '$.probe_id') = ? AND julianday(json_extract(record, '$.timestamp')) IS NOT NULL
+            ORDER BY julianday(json_extract(record, '$.timestamp')) DESC, id DESC LIMIT 1""",
+            (probe_id,)).fetchone()
+        return Evidence.from_record(json.loads(row[0])) if row else None
+
     def get_incident(self, incident_id):
         row = self.connection.execute("SELECT record FROM incidents WHERE id = ?", (incident_id,)).fetchone()
         return self.incident_record(row[0]) if row else None

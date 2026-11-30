@@ -1,7 +1,13 @@
+import os
 import subprocess
 import unittest
+from threading import Thread
 from unittest.mock import Mock
 
+import pytest
+
+from app.collector import SocketCollectorProbes
+from runner.probe_socket import ProbeServer
 from runner.read_tools import ReadOnlyRunner
 
 
@@ -59,3 +65,28 @@ class ReadOnlyRunnerTest(unittest.TestCase):
         result = self.runner.run("guest-interface")
         self.assertEqual((result.status, result.evidence["up"], result.evidence["addresses"]),
                          ("healthy", True, []))
+
+
+@pytest.mark.parametrize("allow", (True, False))
+def test_scoped_collector_socket_requires_allowed_uid_and_matching_lab(tmp_path, allow):
+    path = tmp_path / "probe.sock"
+    lab = "condonet-fixture"
+    command = Mock(return_value=subprocess.CompletedProcess([], 0, "CondoNet Portal\n200 0.01", ""))
+    runner = ReadOnlyRunner(lab, execute=command)
+    allowed_uid = os.getuid() if allow else os.getuid() + 1
+    with ProbeServer(path, runner, allowed_uids={allowed_uid}) as server:
+        worker = Thread(target=server.serve_forever)
+        worker.start()
+        try:
+            client = SocketCollectorProbes(lab, path)
+            if allow:
+                assert client.run("resident-portal-http").status == "healthy"
+                wrong_lab = SocketCollectorProbes("other-lab", path)
+                assert wrong_lab.run("resident-portal-http").status == "missing"
+            else:
+                with pytest.raises(ValueError, match="rejected"):
+                    client.run("resident-portal-http")
+                command.assert_not_called()
+        finally:
+            server.shutdown()
+            worker.join()

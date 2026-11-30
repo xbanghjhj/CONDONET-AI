@@ -7,6 +7,7 @@ from pathlib import Path
 from socketserver import StreamRequestHandler, ThreadingMixIn, UnixStreamServer
 
 from app.approvals import ApprovalStore, ClaimRequest
+from app.site_storage import bind_empty_or_scoped, require_legacy_storage
 from runner.actions import ActionRunner, LabActions, Verifier
 from runner.policy import RunnerPolicy
 from runner.probe_socket import stop_server
@@ -101,7 +102,15 @@ def main():
     parser.add_argument("--socket", required=True, type=Path)
     parser.add_argument("--api-uid", required=True, type=int)
     parser.add_argument("--socket-gid", type=int)
+    parser.add_argument("--site-id")
     args = parser.parse_args()
+    try:
+        if args.site_id:
+            bind_empty_or_scoped(args.db, args.site_id, args.lab, "approvals")
+        else:
+            require_legacy_storage(args.db)
+    except ValueError as error:
+        parser.error(str(error))
     store = ApprovalStore(args.db)
     policy = RunnerPolicy(args.lab)
     runner = ActionRunner(store, LabActions(policy), Verifier(ReadOnlyRunner(args.lab)))

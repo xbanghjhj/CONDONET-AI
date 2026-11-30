@@ -17,7 +17,7 @@ def load_runs(paths, matrix):
     for path in paths:
         with evidence.locate_input(path).open(newline="", encoding="utf-8") as stream:
             csv_rows = csv.DictReader(stream)
-            require(csv_rows.fieldnames == CSV_FIELDS, f"{path}: unexpected CSV header")
+            require(tuple(csv_rows.fieldnames or ()) == CSV_FIELDS, f"{path}: unexpected CSV header")
             for row in csv_rows:
                 case = matrix.get(row["slot_id"])
                 require(case is not None and (row["test_id"], row["ground_truth"]) == (case.id, case.truth),

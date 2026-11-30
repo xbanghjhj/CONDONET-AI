@@ -72,18 +72,19 @@ class EvaluationRuntime:
                 return False
         try:
             wait_for(healthy, 25, f"{name} did not start")
-            yield
+            yield process
         finally:
             self.stop(process)
 
     def api(self):
         command = ("setpriv", "--no-new-privs", sys.executable, "-m", "app.api",
-                   "--lab", self.lab, "--operator", "vm-operator", "--approval-db", str(self.approvals),
+                   "--lab", self.lab, "--legacy-lab-token", "--operator", "vm-operator",
+                   "--approval-db", str(self.approvals),
                    "--action-socket", str(self.action_socket), "--incident-db", str(self.incidents),
                    "--probe-socket", str(self.probe_socket), "--port", str(self.api_port))
         if os.access("/var/run/docker.sock", os.W_OK):
             command = ("bwrap", "--bind", "/", "/", "--tmpfs", "/run", "--", *command)
-        return self.serve("api", command, lambda: self.query("GET", "/health")["lab"] == self.lab,
+        return self.serve("api", command, lambda: self.query("GET", "/topology")["lab"] == self.lab,
                           {**os.environ, "CONDONET_OPERATOR_TOKEN": self.token})
 
     def __enter__(self):
@@ -102,7 +103,7 @@ class EvaluationRuntime:
                 "--server.headless", "true", "--browser.gatherUsageStats", "false"),
                 lambda: httpx.get(f"{self.ui_url}/_stcore/health", trust_env=False).is_success,
                 {**os.environ, "CONDONET_OPERATOR_TOKEN": self.token, "CONDONET_API_PORT": str(self.api_port),
-                 "PYTHONPATH": str(Path.cwd())}))
+                 "CONDONET_AUTH_MODE": "legacy", "PYTHONPATH": str(Path.cwd())}))
         except BaseException:
             self.stack.close()
             raise

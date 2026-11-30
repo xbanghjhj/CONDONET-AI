@@ -11,13 +11,12 @@ ACTIVE = {"pending", "approved", "running", "open", "missing", "need_human", "es
 
 
 class IncidentService:
-    def __init__(self, path, approvals, policy, probes, model, operator):
+    def __init__(self, path, approvals, policy, probes, model):
         self.path = path
         self.approvals = approvals
         self.policy = policy
         self.probes = probes
         self.model = model
-        self.operator = operator
 
     @staticmethod
     def summary(incident, ticket, state):
@@ -63,7 +62,7 @@ class IncidentService:
                 "proposal": proposal, "approval": approval, "audit": audit,
                 "review_blockers": review_blockers(proposal, approval, evidence)}
 
-    def investigate(self, incident_id):
+    def investigate(self, incident_id, operator):
         with IncidentStore(self.path) as store:
             incident = store.get_incident(incident_id)
             if incident is None:
@@ -77,5 +76,5 @@ class IncidentService:
                 except PolicyDenied:
                     pass
                 else:
-                    self.approvals.issue(plan, self.operator, self.policy.validate(plan))
+                    self.approvals.issue(plan, operator, self.policy.validate(plan))
         return self.detail(incident_id)

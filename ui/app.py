@@ -1,7 +1,9 @@
 import os
 from datetime import datetime, timezone
 
+# pyrefly: ignore[missing-import]
 import httpx
+# pyrefly: ignore[missing-import]
 import streamlit as st
 
 from ui.review import review_controls
@@ -185,6 +187,11 @@ def render(client):
 
 
 def main():
+    if os.environ.get("CONDONET_AUTH_MODE", "oidc") != "legacy":
+        from ui.portal import render_portal
+
+        render_portal(render, show_topology)
+        return
     st.set_page_config(page_title="CondoNet · Incidents", page_icon=":material/hub:", layout="wide")
     port = int(os.environ.get("CONDONET_API_PORT", "8080"))
     token = os.environ.get("CONDONET_OPERATOR_TOKEN", "")

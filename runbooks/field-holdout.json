@@ -1,0 +1,9 @@
+[
+  {"samples": {"collector": "up", "resident-link": "down", "guest-gateway": "up"}, "scope": "apartment", "hypothesis": "access_path", "apartments": ["a101"], "abstain": true},
+  {"samples": {"collector": "up", "resident-link": "down"}, "scope": "apartment", "hypothesis": "insufficient_evidence", "apartments": ["a101"], "abstain": true},
+  {"samples": {"resident-link": "down"}, "scope": "site", "hypothesis": "monitoring_missing", "apartments": [], "abstain": true},
+  {"samples": {"collector": "up", "resident-link": "down", "resident-admin": "down"}, "scope": "apartment", "hypothesis": "port_disabled", "apartments": ["a101"]},
+  {"samples": {"collector": "up", "resident-link": "up", "gateway-a101": "up", "route-a101": "up", "dns-a101": "down"}, "scope": "apartment", "hypothesis": "dns_failure", "apartments": ["a101"]},
+  {"samples": {"collector": "up", "resident-link": "up", "gateway-a101": "up", "route-a101": "down", "web-a101": "down"}, "scope": "apartment", "hypothesis": "route_unavailable", "apartments": ["a101"]},
+  {"samples": {"collector": "up", "resident-link": "up", "gateway-a101": "up", "route-a101": "up", "wan-a101": "down"}, "scope": "building", "hypothesis": "wan_failure", "apartments": ["a101"]}
+]

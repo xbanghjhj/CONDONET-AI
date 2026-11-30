@@ -81,7 +81,7 @@ def test_pending_restart_preserves_evidence_and_does_not_dispatch(tmp_path, monk
         pending = api.post(f"{endpoint}/investigate", headers={"Authorization": "Bearer fixture"}).json()
         assert pending["approval"]["status"] == "pending"
         assert marker in [row["evidence"].get("message") for row in pending["evidence"]]
-    with TestClient(create_app(settings, Mock())) as restarted:
+    with TestClient(create_app(settings, Mock()), headers={"Authorization": "Bearer fixture"}) as restarted:
         assert restarted.get(endpoint).json() == pending
     capture.assert_not_called()
     assert [row["event"] for row in pending["audit"]] == ["pending"]

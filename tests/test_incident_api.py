@@ -34,13 +34,15 @@ def test_incident_routes_preserve_sqlite_state_and_review_authority(tmp_path):
                            "fixture", path)
     headers = {"Authorization": "Bearer fixture"}
     with TestClient(create_app(settings, ObservedModel())) as api:
-        assert api.get("/health").json()["status"] == "ok"
+        assert api.get("/health").json() == {"status": "ok"}
+        assert api.get("/topology").status_code == 401
+        assert api.post(f"/incidents/{case.id}/investigate").status_code == 401
+        api.headers.update(headers)
         assert len(api.get("/topology").json()["hosts"]) == 5
         assert len(api.get("/incidents").json()) == 2
         assert api.get("/incidents/unknown").status_code == 404
         assert api.get("/incidents/@invalid").status_code == 422
         endpoint = f"/incidents/{case.id}"
-        assert api.post(f"{endpoint}/investigate").status_code == 401
         assert api.get(endpoint).json()["incident"]["status"] == "open"
         detail = api.post(f"{endpoint}/investigate", headers=headers).json()
         assert detail["incident"]["status"] == "pending" and not detail["review_blockers"]
@@ -53,6 +55,6 @@ def test_incident_routes_preserve_sqlite_state_and_review_authority(tmp_path):
                         json={"plan_hash": action["approval"]["plan_hash"]}).json()["status"] == "rejected"
         missing = api.post("/incidents/missing-1/investigate", headers=headers).json()
         assert missing["incident"]["status"] == "missing" and missing["approval"] is None
-    with TestClient(create_app(settings, ObservedModel())) as restarted:
+    with TestClient(create_app(settings, ObservedModel()), headers=headers) as restarted:
         assert restarted.get(endpoint).json()["incident"]["status"] == "rejected"
         assert restarted.get("/incidents/missing-1").json()["agent"]["error"] == "missing_evidence"

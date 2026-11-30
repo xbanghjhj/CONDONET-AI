@@ -3,8 +3,9 @@ import json
 import os
 import signal
 import socket
+import struct
 from pathlib import Path
-from socketserver import StreamRequestHandler, UnixStreamServer
+from socketserver import StreamRequestHandler, ThreadingMixIn, UnixStreamServer
 
 from app.incident_store import Evidence
 from runner.read_tools import ReadOnlyRunner
@@ -38,6 +39,10 @@ class ProbeHandler(StreamRequestHandler):
 
     def handle(self):
         try:
+            credentials = self.request.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, struct.calcsize("3i"))
+            _, uid, _ = struct.unpack("3i", credentials)
+            if uid not in self.server.allowed_uids:
+                raise ValueError("Unexpected probe peer UID")
             line = self.rfile.readline(REQUEST_LIMIT + 1)
             if not line.endswith(b"\n") or len(line) > REQUEST_LIMIT:
                 raise ValueError("Invalid request frame")
@@ -54,14 +59,25 @@ class ProbeHandler(StreamRequestHandler):
             return
 
 
-class ProbeServer(UnixStreamServer):
-    def __init__(self, path, runner):
+class ProbeServer(ThreadingMixIn, UnixStreamServer):
+    request_queue_size = 32
+
+    def __init__(self, path, runner, allowed_uids=None, socket_gid=None):
         self.runner = runner
+        self.allowed_uids = {os.getuid()} if allowed_uids is None else frozenset(allowed_uids)
         mask = os.umask(0o177)
         try:
             super().__init__(str(path), ProbeHandler)
         finally:
             os.umask(mask)
+        try:
+            if socket_gid is not None:
+                os.chown(path, -1, socket_gid)
+                os.chmod(path, 0o660)
+        except OSError:
+            self.server_close()
+            path.unlink(missing_ok=True)
+            raise
 
 
 def stop_server(*_):
@@ -72,9 +88,11 @@ def main():
     parser = argparse.ArgumentParser(description="Serve allowlisted host probes over a local Unix socket.")
     parser.add_argument("--lab", required=True)
     parser.add_argument("--socket", type=Path, required=True)
+    parser.add_argument("--client-uid", type=int, action="append")
+    parser.add_argument("--socket-gid", type=int)
     args = parser.parse_args()
     path = args.socket.resolve()
-    with ProbeServer(path, ReadOnlyRunner(args.lab)) as server:
+    with ProbeServer(path, ReadOnlyRunner(args.lab), args.client_uid, args.socket_gid) as server:
         signal.signal(signal.SIGTERM, stop_server)
         try:
             server.serve_forever()

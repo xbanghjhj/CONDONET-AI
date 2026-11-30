@@ -1,0 +1,13 @@
+{
+  "revision": "floors-2",
+  "floors": [
+    {"id": "floor-1", "name": "Tầng 1", "switch": "asw-a", "core_port": "eth7", "apartments": [
+      {"id": "a101", "pilot_node": "apt-a101", "name": "Căn 101 · Tầng 1 · Tòa A", "vlan": 201, "network": "10.61.1.0/24", "port": "eth2"},
+      {"id": "a102", "pilot_node": "apt-a102", "name": "Căn 102 · Tầng 1 · Tòa A", "vlan": 202, "network": "10.61.2.0/24", "port": "eth3"}
+    ]},
+    {"id": "floor-2", "name": "Tầng 2", "switch": "asw-b", "core_port": "eth8", "apartments": [
+      {"id": "a201", "pilot_node": "apt-b201", "name": "Căn 201 · Tầng 2 · Tòa A", "vlan": 203, "network": "10.61.3.0/24", "port": "eth2"},
+      {"id": "a202", "pilot_node": "apt-b202", "name": "Căn 202 · Tầng 2 · Tòa A", "vlan": 204, "network": "10.61.4.0/24", "port": "eth3"}
+    ]}
+  ]
+}

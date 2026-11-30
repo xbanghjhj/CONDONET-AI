@@ -6,8 +6,9 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from uuid import uuid4
 
+from lab.expanded import expanded_profile, is_floor_pilot
 from lab.policy import TCP_CONNECT, load_cases, ping_arguments
-from lab.topology import (DNS_RECORDS, GATEWAYS, HOST_BY_NAME, HTTP_BODY_MARKERS, WAN_ADDRESS,
+from lab.topology import (DNS_ADDRESS, DNS_RECORDS, GATEWAYS, HOST_BY_NAME, HTTP_BODY_MARKERS, WAN_ADDRESS,
                           WAN_GATEWAY, container_name)
 
 SOURCES = ("admin", "resident", "guest")
@@ -63,7 +64,7 @@ class ProbeResult:
         }
 
 
-def policy_probes():
+def policy_probes(pilot=False):
     cases = load_cases()
     addresses = {**GATEWAYS, **{name: host.address for name, host in HOST_BY_NAME.items()},
                  "wan": WAN_ADDRESS}
@@ -97,6 +98,28 @@ def policy_probes():
             probe_id = f"{case.id}-tcp"
             probes[probe_id] = Probe(probe_id, case.source, case.destination, "tcp",
                                      address, case.port)
+    for floor in expanded_profile(pilot)[1]:
+        for suffix, service, tool, address in (("uplink-interface", "uplink", "interface", "eth1"),
+                                                ("device", "device", "interface", "br0")):
+            key = f"{floor.switch}-{suffix}"
+            probes[key] = Probe(key, floor.switch, service, tool, address)
+        for apartment in floor.apartments:
+            specifications = (
+                ("gateway-icmp", "gateway", "ping", apartment.gateway, None, None),
+                ("interface", "interface", "interface", "eth1", None, None),
+                ("dns-udp", "dns", "dns", DNS_ADDRESS, 53, "udp"),
+                ("portal-http", "portal", "http", DNS_ADDRESS, 80, None),
+                ("portal-route", "portal", "route", DNS_ADDRESS, None, None),
+                ("wan-http", "wan", "http", WAN_ADDRESS, 80, None),
+            )
+            for suffix, service, tool, address, port, transport in specifications:
+                key = f"{apartment.id}-{suffix}"
+                probes[key] = Probe(key, apartment.node, service, tool, address, port, transport)
+            if pilot:
+                key = f"{apartment.id}-access-interface"
+                probes[key] = Probe(key, floor.switch, f"access-{apartment.port}", "interface", apartment.port)
+                key = f"{apartment.id}-portal-name-http"
+                probes[key] = Probe(key, apartment.node, "portal", "http", "portal.condo.test", 80)
     return probes
 
 
@@ -109,7 +132,7 @@ class ReadOnlyRunner:
         self.lab = lab
         self.timeout = timeout
         self.execute = execute
-        self.probes = policy_probes()
+        self.probes = policy_probes(is_floor_pilot(lab))
 
     def command(self, probe):
         match probe.tool:
@@ -200,7 +223,8 @@ class ReadOnlyRunner:
 
     @staticmethod
     def http(probe, result):
-        network_failures = {7: "connection_failure", 18: "http_transport", 28: "probe_timeout",
+        network_failures = {6: "name_resolution_failure", 7: "connection_failure",
+                            18: "http_transport", 28: "probe_timeout",
                             52: "http_transport", 56: "http_transport", 63: "body_too_large"}
         if result.returncode in network_failures:
             return "failed", network_failures[result.returncode], {}, {}
